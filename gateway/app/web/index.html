@@ -24,9 +24,22 @@
 </form>
 
 <main id="tela-sistema" hidden>
-  <section>
+<nav class="menu">
+    <small>GERENCIAMENTO</small>
+    <a href="#visao-geral">Vis&atilde;o geral</a>
+    <a href="#chamados-painel">Chamados</a>
+    <a href="#novo">Novo chamado</a>
+    <a href="#notificacoes-painel">Notifica&ccedil;&otilde;es</a>
+</nav>
+
+  <section id="visao-geral">
+<div class="titulo-painel">
+    <h1>Painel de atendimento</h1>
+    <p>Acompanhe e gerencie os chamados da equipe.</p>
+</div>
+
     <div class="kpis" id="kpis"></div>
-    <div class="card">
+    <div class="card" id="chamados-painel">
       <h2>Chamados</h2>
       <table><thead><tr><th>#</th><th>Chamado</th><th>Prioridade</th><th>Status</th><th>Técnico</th><th>Prazo (SLA)</th><th>Ações</th></tr></thead><tbody id="lista"></tbody></table>
       <div id="erro" class="erro"></div>
@@ -41,7 +54,7 @@
       <label for="ativo">Equipamento</label><select id="ativo"></select>
       <p><button type="submit">Abrir chamado</button></p>
     </form>
-    <div class="card"><h2>Minhas notificações</h2><div id="avisos"></div></div>
+    <div class="card" id="notificacoes-painel"><h2>Minhas notificações</h2><div id="avisos"></div></div>
   </aside>
 </main>
 <script src="/app.js"></script>
