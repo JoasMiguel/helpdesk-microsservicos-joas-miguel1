@@ -1,15 +1,66 @@
+
 services:
-  helpdesk:
-    build: .
-    ports:
-      - "127.0.0.1:8000:8000"   # só acessível pelo próprio computador
-    env_file:
-      - path: .env
-        required: false
+
+  usuarios:
+    build: ./servicos/usuarios
+    env_file: .env
     environment:
-      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+      DATABASE_URL: sqlite:////dados/usuarios.db
     volumes:
-      - dados:/dados
+      - dados_usuarios:/dados
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  inventario:
+    build: ./servicos/inventario
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////dados/inventario.db
+      URL_USUARIOS: http://usuarios:8000
+    volumes:
+      - dados_inventario:/dados
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  chamados:
+    build: ./servicos/chamados
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////dados/chamados.db
+      URL_USUARIOS: http://usuarios:8000
+      URL_INVENTARIO: http://inventario:8000
+    volumes:
+      - dados_chamados:/dados
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  gateway:
+    build: ./gateway
+    environment:
+      URL_USUARIOS: http://usuarios:8000
+      URL_INVENTARIO: http://inventario:8000
+      URL_CHAMADOS: http://chamados:8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - usuarios
+      - inventario
+      - chamados
     read_only: true
     tmpfs:
       - /tmp
@@ -19,4 +70,6 @@ services:
       - ALL
 
 volumes:
-  dados:
+  dados_usuarios:
+  dados_inventario:
+  dados_chamados:
