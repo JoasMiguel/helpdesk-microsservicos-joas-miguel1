@@ -6,7 +6,7 @@
 **Disciplina:** Arquitetura de Software  
 **Professor:** Filipe Cavalcante
 
-**Vídeo de apresentação:** link a adicionar após a gravação.
+
 
 ## Sobre o projeto
 
