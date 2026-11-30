@@ -1,155 +1,214 @@
-# HelpDesk TI · versão monolítica
 
-Sistema de chamados de TI (no estilo de um GLPI simplificado), feito em **Python + FastAPI**.
-É a aplicação base da atividade de **Arquitetura de Software**: hoje ela é um **monólito**;
-a missão de cada aluno é transformá-la em **microsserviços** (veja [DESAFIO.md](DESAFIO.md)).
+# HelpDesk TI - Microsserviços
 
-## Telas do sistema
+**Aluno:** Joas Miguel Costa Silva  
+**Matrícula:** 01780670  
+**Disciplina:** Arquitetura de Software  
+**Professor:** Filipe Cavalcante
 
-![Demonstração: entrar, abrir, atribuir, resolver e fechar um chamado](docs/demo.gif)
+**Vídeo de apresentação:** link a adicionar após a gravação.
 
-| Login | Painel do técnico | Chamado resolvido |
-|---|---|---|
-| ![Login](docs/01-login.png) | ![Painel](docs/02-painel.png) | ![Chamado resolvido](docs/03-chamado-resolvido.png) |
+## Sobre o projeto
 
-## O que o sistema faz
+O objetivo deste trabalho foi transformar o sistema HelpDesk TI, que inicialmente utilizava uma arquitetura monolítica, em uma arquitetura de microsserviços.
 
-- **Login** com e-mail e senha; cada pessoa vê e faz só o que o seu perfil permite.
-- Cadastra **usuários** e **equipamentos** (inventário de TI).
-- **Abre chamados** com prioridade e calcula o prazo de atendimento (SLA): crítica 4 h, alta 8 h, média 24 h, baixa 72 h.
-- **Atribui** chamados a técnicos, controla o **status** e aceita **comentários**.
-- Registra **notificações** quando um chamado é aberto, atribuído ou resolvido.
-- Mostra um **painel** com totais por status e chamados atrasados.
+A proposta foi separar as responsabilidades do sistema, mantendo as funcionalidades existentes e melhorando a organização do código, a segurança e a independência dos serviços.
 
-### Perfis e permissões
+Projeto original:
+https://github.com/prof-filipecavalcante/helpdesk-ti
 
-| Ação | Solicitante | Técnico | Administrador |
-|---|:-:|:-:|:-:|
-| Abrir chamado | ✅ | ✅ | ✅ |
-| Ver chamados | só os seus | todos | todos |
-| Comentar | nos seus | todos | todos |
-| Atribuir e resolver | ❌ | ✅ | ✅ |
-| Fechar ou reabrir um chamado resolvido | os seus | ✅ | ✅ |
-| Cadastrar equipamentos | ❌ | ✅ | ✅ |
-| Cadastrar usuários | ❌ | ❌ | ✅ |
+## Arquitetura
 
-## Como rodar
-
-**Com Docker**
-
-```bash
-docker compose up --build
+```mermaid
+flowchart TD
+    A[Interface HelpDesk TI] --> B[API Gateway]
+    B --> C[Usuarios]
+    B --> D[Inventario]
+    B --> E[Chamados]
+    D -->|HTTP e JWT| C
+    E -->|HTTP e JWT| C
+    E -->|HTTP e JWT| D
+    C --> F[(usuarios.db)]
+    D --> G[(inventario.db)]
+    E --> H[(chamados.db)]
+    E --> I[Notificacoes]
 ```
 
-**Sem Docker** (Python 3.11 ou mais novo)
+## Microsserviços
 
-```bash
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
+### Usuários
+
+Responsável pelo cadastro de usuários, login, autenticação JWT e controle de permissões.
+
+Banco de dados: usuarios.db.
+
+### Inventário
+
+Responsável pelo cadastro e consulta dos equipamentos utilizados nos chamados.
+
+Banco de dados: inventario.db.
+
+### Chamados
+
+Responsável pela abertura, atribuição, resolução, comentários e gerenciamento dos chamados.
+
+Também mantém as notificações e os prazos de atendimento.
+
+Banco de dados: chamados.db.
+
+### API Gateway
+
+Responsável por receber as solicitações da interface e encaminhar cada uma para o serviço correto.
+
+O acesso ao sistema acontece pela porta 8000.
+
+## Tecnologias utilizadas
+
+- Python
+- FastAPI
+- SQLAlchemy
+- SQLite
+- HTTPX
+- JWT
+- Docker
+- Docker Compose
+- HTML
+- CSS
+- JavaScript
+- Pytest
+- Git e GitHub
+
+## Como executar
+
+É necessário ter o Docker Desktop instalado e funcionando.
+
+Clone este repositório e abra a pasta do projeto.
+
+Crie o arquivo .env a partir do arquivo .env.example:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-Depois abra:
+Gere uma chave JWT:
 
-- Tela do HelpDesk: http://localhost:8000
-- Documentação da API (Swagger): http://localhost:8000/docs (clique em **Authorize** e cole o token do login)
-
-### Contas de acesso
-
-Não é preciso criar conta: o sistema já começa com estes usuários.
-Todos usam a senha **`Helpdesk2026`**.
-
-| E-mail | Perfil | O que pode fazer |
-|---|---|---|
-| `admin@empresa.com` | Administrador | Tudo, inclusive cadastrar usuários |
-| `carla@empresa.com` | Técnica | Ver todos os chamados, atribuir, resolver e cadastrar equipamentos |
-| `diego@empresa.com` | Técnico | O mesmo que a Carla |
-| `ana@empresa.com` | Solicitante | Abrir chamados e ver só os próprios |
-| `bruno@empresa.com` | Solicitante | O mesmo que a Ana |
-
-Dicas:
-
-- Para testar o fluxo completo (abrir, atribuir, resolver e fechar), entre como **Carla**.
-- Para testar as permissões, entre como **Ana**: ela não vê os chamados do Bruno.
-- Para trocar a senha de todas as contas, defina `SENHA_EXEMPLO` no arquivo `.env`.
-- As contas só são criadas quando o sistema sobe com `DADOS_EXEMPLO=1` (o padrão), e só na primeira vez, com o banco vazio.
-
-> Estas contas têm senha conhecida e servem só para aula. Em produção, use `DADOS_EXEMPLO=0`.
-
-### Configuração
-
-Copie `.env.example` para `.env` e ajuste. O principal é o `JWT_SEGREDO`, que assina os logins.
-O arquivo `.env` nunca deve ir para o GitHub (ele já está no `.gitignore`).
-
-## Testes
-
-```bash
-pytest -q
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-São 36 testes, incluindo **testes de segurança** (`tests/test_seguranca.py`): login, token falso ou vencido,
-bloqueio de tentativas, permissões por perfil, campos extras e limites de tamanho.
-A cada envio ao GitHub, os testes rodam sozinhos e o `pip-audit` confere se alguma dependência tem falha conhecida.
+Coloque a chave gerada no campo JWT_SEGREDO do arquivo .env.
+
+Nunca envie o arquivo .env para o GitHub.
+
+Inicie os containers:
+
+```bash
+docker compose up --build -d
+```
+
+Confira os containers:
+
+```bash
+docker compose ps
+```
+
+Acesse o sistema:
+
+http://localhost:8000
+
+## Contas de exemplo
+
+| Email | Perfil |
+|---|---|
+| admin@empresa.com | Administrador |
+| carla@empresa.com | Técnico |
+| ana@empresa.com | Solicitante |
+
+Senha de exemplo: Helpdesk2026
+
+Essas contas são destinadas apenas ao ambiente de demonstração.
 
 ## Segurança
 
-Veja o que está protegido e o que fazer antes de usar em produção em [SECURITY.md](SECURITY.md).
+O sistema utiliza autenticação JWT e verifica as permissões de cada usuário.
 
-## Arquitetura atual (monólito)
+Os solicitantes não podem acessar chamados de outros usuários nem realizar operações administrativas.
 
-Uma aplicação, um banco e uma implantação. O código é dividido em **módulos**, e cada módulo
-só usa a **porta pública** do outro (o arquivo `servico.py`).
+O token é repassado nas chamadas entre os serviços.
 
-```mermaid
-flowchart TB
-    Tela[Tela do HelpDesk] --> API
-    subgraph API[Aplicação HelpDesk · um processo]
-        Auth[auth]
-        Usuarios[usuarios]
-        Inventario[inventario]
-        Chamados[chamados]
-        Notificacoes[notificacoes]
-        Auth -->|confere a senha| Usuarios
-        Chamados -->|chamada de função| Usuarios
-        Chamados -->|chamada de função| Inventario
-        Chamados -->|chamada de função| Notificacoes
-    end
-    API --> BD[(Banco único)]
+Cada serviço utiliza seu próprio banco de dados.
+
+Somente o Gateway possui uma porta publicada no computador.
+
+## Tratamento de falhas
+
+A comunicação entre os serviços utiliza HTTP com limite de tempo para evitar que uma solicitação fique travada.
+
+Quando um serviço fica indisponível, o sistema apresenta uma mensagem de erro.
+
+Para simular a falha do Inventário:
+
+```bash
+docker compose stop inventario
 ```
 
-```
-app/
-├── main.py            # junta os módulos e sobe a aplicação
-├── config.py          # configurações (variáveis de ambiente)
-├── database.py        # conexão com o banco único
-├── seguranca_http.py  # cabeçalhos de segurança e limite de tamanho
-├── erros.py           # erros de negócio
-├── dados_exemplo.py   # dados iniciais (só para aula)
-├── web/               # tela: index.html, app.js, estilo.css
-├── auth/              # senhas (scrypt), tokens JWT, login, limite de tentativas
-├── usuarios/          # modelos, esquemas, repositorio, servico (público), rotas
-├── inventario/
-├── chamados/          # depende de usuarios, inventario e notificacoes
-└── notificacoes/
+Para iniciar novamente:
+
+```bash
+docker compose start inventario
 ```
 
-Em `app/chamados/servico.py`, os comentários `# vira chamada HTTP` e `# vira evento` marcam
-os pontos que mudam quando o sistema for separado.
+A interface continua exibindo os chamados mesmo quando o Inventário está indisponível.
 
-## Rotas principais
+## Melhorias na interface
 
-Todas exigem login, exceto `/auth/login` e `/saude`.
+Além da separação dos serviços, a interface recebeu algumas melhorias:
 
-| Método | Rota | O que faz | Quem pode |
-|---|---|---|---|
-| POST | `/auth/login` | Entra e recebe o token | Todos |
-| GET | `/auth/eu` | Dados de quem está logado | Logado |
-| POST | `/usuarios` | Cria usuário | Admin |
-| GET | `/usuarios` | Lista usuários (sem e-mail) | Logado |
-| POST / GET | `/ativos` | Cria e lista equipamentos | Técnico e admin / logado |
-| POST | `/chamados` | Abre chamado em nome de quem está logado | Logado |
-| GET | `/chamados` | Lista chamados | Logado (solicitante vê só os seus) |
-| GET | `/chamados/painel` | Totais por status e atrasados | Logado |
-| PATCH | `/chamados/{id}/atribuir` | Atribui a um técnico | Técnico e admin |
-| PATCH | `/chamados/{id}/status` | Muda o status | Técnico e admin (solicitante: fechar ou reabrir) |
-| POST | `/chamados/{id}/comentarios` | Comenta no chamado | Envolvidos |
-| GET | `/notificacoes` | Minhas notificações | Logado |
+- Menu lateral de navegação.
+- Painel de atendimento reorganizado.
+- Indicadores com cores diferentes.
+- Formulários modernizados.
+- Melhor organização da tabela de chamados.
+- Layout adaptável a diferentes telas.
+
+## Testes
+
+Foram adicionados testes de integração para verificar:
+
+- Funcionamento do Gateway.
+- Login e autenticação.
+- Tokens inválidos.
+- Permissões de usuários.
+- Consulta de equipamentos.
+- Abertura e resolução de chamados.
+- Privacidade dos chamados.
+
+Com os containers em execução, instale as dependências de desenvolvimento:
+
+```bash
+python -m pip install -r requirements.txt -r requirements-dev.txt
+```
+
+Execute os testes:
+
+```bash
+python -m pytest testes_integracao -v
+```
+
+## Decisões do projeto
+
+A utilização do SQLite permite manter os bancos separados sem aumentar muito a complexidade do projeto.
+
+A comunicação HTTP foi escolhida por ser simples de implementar e testar.
+
+O Docker Compose facilita a inicialização de todos os serviços com um único comando.
+
+As notificações foram mantidas dentro do serviço de Chamados nesta versão.
+
+## Conclusão
+
+A arquitetura de microsserviços permitiu separar as responsabilidades do sistema e organizar melhor cada módulo.
+
+Uma das principais vantagens dessa arquitetura é a possibilidade de manter e atualizar os serviços separadamente.
+
+Por outro lado, é necessário ter mais cuidado com a comunicação pela rede, a autenticação e o tratamento de falhas entre os serviços.
